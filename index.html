@@ -316,7 +316,8 @@ function buildPractice(){
   G.x=SPOTS[0].x;G.y=SPOTS[0].y;W.stream(99);
 }
 const carto=()=>new C.Cartographic();let _c;
-function ground(x,y){const[l,a]=toLL(x,y);_c=_c||carto();C.Cartographic.fromDegrees(l,a,0,_c);return viewer.scene.globe.getHeight(_c)}
+function ground(x,y){ // 멀리서 본 거친 지형은 땅속 높이를 돌려줄 수 있어 걸러냅니다
+  if(MODE==='practice')return 0;const[l,a]=toLL(x,y);_c=_c||carto();C.Cartographic.fromDegrees(l,a,0,_c);const h=viewer.scene.globe.getHeight(_c);return h===undefined||h<5?undefined:h}
 const world=(x,y,h)=>{const[l,a]=toLL(x,y);return C.Cartesian3.fromDegrees(l,a,h)};
 
 /* ───────── 게임 ───────── */
@@ -533,7 +534,7 @@ function vehicleScreen(){
 function setStatus(t){status=t;const e=$('#st');if(e)e.textContent=t}
 function begin(){
   G.paused=false;awake();wide();applySet();Object.assign(G,{hits:0,stuck:0,n:0,money:0,stars:[],ride:null,v:0,lean:0,grade:0,view:0,yaw:0,pitch:0});const s=SPOTS[0];G.x=s.x;G.y=s.y;resetToRoad();freeCamera(false);
-  const z=ground(G.x,G.y);G.z=z??30;makeMe(SHIRTS[0]);document.body.classList.add('on');offers();step(.016,true);mini();hud();task('손님을 골라 주세요','');
+  const z=ground(G.x,G.y);G.z=z??60;makeMe(SHIRTS[0]);document.body.classList.add('on');offers();step(.016,true);mini();hud();task('손님을 골라 주세요','');
 }
 async function boot(){
   if(!MODE||(MODE==='vworld'&&!KEY))return mapScreen();
