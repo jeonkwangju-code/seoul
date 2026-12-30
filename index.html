@@ -10,8 +10,8 @@
 :root{--ink:#17211d;--paper:#f6f3ea;--green:#0f6b4f;--red:#d8442f;--gold:#e9b23c;--mute:#66736c}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#b9cfd6;color:var(--ink);font-family:"Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif}
-#vmap{position:fixed;inset:0;width:100%;height:100%}
-#hud{position:fixed;inset:0;pointer-events:none;display:none;z-index:1000}
+#vmap{position:fixed;inset:0;isolation:isolate;z-index:0;width:100%;height:100%}
+#hud{position:fixed;inset:0;pointer-events:none;display:none;z-index:1900}
 .on #hud{display:block}
 .card{background:var(--paper);border-radius:10px;padding:12px 16px;box-shadow:0 2px 10px #0004}
 #task{position:absolute;left:50%;top:16px;transform:translateX(-50%);background:var(--green);color:#fff;border:2px solid #fff;outline:3px solid var(--green);min-width:300px;max-width:70vw;text-align:center}
@@ -128,12 +128,13 @@ if(MODE==='vworld'&&KEY){
 <div id="osm">도로·건물 데이터 © OpenStreetMap contributors</div>
 <div id="screen"><div id="panel"></div></div>
 <script>
-'use strict';
+// 브이월드도 $ 같은 이름을 쓰므로, 게임 코드는 바깥과 섞이지 않게 감쌉니다.
+(()=>{'use strict';
 let viewer;
 const $=s=>document.querySelector(s), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), R=Math.PI/180;
 const MOB=matchMedia('(pointer:coarse)').matches;if(MOB)document.documentElement.classList.add('mob');
 const SET=Object.assign({hand:'right',sens:'1',assist:'1',fps:'60',sound:'1',ctrl:'tilt'},(()=>{try{return JSON.parse(store.get('seoul.set'))}catch(e){}})());
-const applySet=()=>{document.documentElement.classList.toggle('left',SET.hand==='left');store.set('seoul.set',JSON.stringify(SET));if(viewer&&MOB)viewer.targetFrameRate=+SET.fps};
+const applySet=()=>{document.documentElement.classList.toggle('left',SET.hand==='left');store.set('seoul.set',JSON.stringify(SET));if(viewer&&MOB){viewer.targetFrameRate=+SET.fps;viewer.resolutionScale=SET.fps==='30'?1:Math.min(window.devicePixelRatio||1,1.6)}};
 /* ───────── 조정하기 쉬운 값 ───────── */
 const TOUCH={dead:12,max:100,curve:1.6,brakeFrom:18,brakeMax:100,inT:.12,outT:.2}; // 픽셀, 초
 const BIKE={cruise:72,min:16,acc:26,brake:[16,58],turn:[[0,95],[20,90],[40,78],[72,58]]}; // km/h, km/h/s, [속도, 초당 회전각]
@@ -623,7 +624,7 @@ let lock=null;async function awake(){if(MOB&&navigator.wakeLock&&!document.hidde
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(MOB)pauseScreen()}else if(playing())awake()});
 /* ───────── 화면 흐름 ───────── */
 function mapScreen(err){
-  screen(`<h1>서울 좀비 라이더</h1><p>실제 서울 거리에서 오토바이로 좀비를 피해 탈출하는 게임</p>${err?`<p class="err"></p>`:''}
+  screen(`<h1>서울 좀비 라이더 <small style="font-size:14px;font-weight:500;color:var(--mute)">버전 1.1</small></h1><p>실제 서울 거리에서 오토바이로 좀비를 피해 탈출하는 게임</p>${err?`<p class="err"></p>`:''}
   <h2 style="margin-top:22px">브이월드 인증키를 넣어 주세요</h2>
   <label for="key" class="mute">무료이고, 한 번만 넣으면 됩니다</label><input id="key" autocomplete="off" placeholder="인증키 붙여넣기">
   <button id="goV">실사 지도로 시작</button>
@@ -637,7 +638,7 @@ function mapScreen(err){
 var ready=false,status='지도 여는 중';
 function homeScreen(){
   G.state='title';document.body.classList.remove('on','loading');const top=Math.min(cleared,STAGES.length-1);
-  screen(`<h1>서울 좀비 라이더</h1><p>광화문에서 남산서울타워 대피소까지, 튀어나오는 좀비를 피해 달리세요. 뒤에서는 좀비 떼가 쫓아옵니다.</p>
+  screen(`<h1>서울 좀비 라이더 <small style="font-size:14px;font-weight:500;color:var(--mute)">버전 1.1</small></h1><p>광화문에서 남산서울타워 대피소까지, 튀어나오는 좀비를 피해 달리세요. 뒤에서는 좀비 떼가 쫓아옵니다.</p>
   <p>${MOB?'<b>폰을 좌우로 기울이면</b> 방향이 바뀌고, 아래 <b>브레이크</b>를 누르는 동안 느려집니다. 화면 회전 잠금을 켜 두세요.':'<b>← →</b> 방향, <b>Space</b> 브레이크. 속도는 자동으로 유지됩니다.'}</p>
   <button id="go" class="go" data-i="0" ${ready?'':'disabled'}>처음부터 탈출하기</button>
   ${top?`<div class="choices">${STAGES.slice(1,top+1).map((q,i)=>`<button class="pick go" data-i="${i+1}" ${ready?'':'disabled'}><b>${i+2}단계부터</b> ${SPOTS[STAGES[i].to].n} → ${SPOTS[q.to].n}</button>`).join('')}</div>`:''}
@@ -673,6 +674,7 @@ async function boot(){
 }
 window.GAME={G,W,K,T,Z,tilt,STAGES,setBrake:v=>{braking=v},step,begin,SPOTS,along,wrap};
 boot();
+})();
 </script>
 </body>
 </html>
